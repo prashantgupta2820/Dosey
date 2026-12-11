@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Dosey</string>
+    <string name="tagline">Gentle, reliable medication care—even offline.</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_medicines">Medicines</string>
+    <string name="nav_visits">Visits</string>
+    <string name="nav_history">History</string>
+    <string name="nav_family">Family</string>
+    <string name="action_taken">Taken</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_missed">Missed</string>
+    <string name="action_add_medicine">Add Medicine</string>
+    <string name="action_export_history">Export History</string>
+    <string name="notification_channel_doses_name">Medicine Dose Reminders</string>
+    <string name="notification_channel_doses_desc">5-minute early alerts, exact dose time reminders, and missed dose follow-ups.</string>
+    <string name="notification_channel_alerts_name">Refill &amp; Expiry Alerts</string>
+    <string name="notification_channel_alerts_desc">Alerts when medicine stock is low or nearing its expiry date, plus doctor visit reminders.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="dosey_website_url">https://gen-lang-client-0276677110.web.app</string>
+</resources>

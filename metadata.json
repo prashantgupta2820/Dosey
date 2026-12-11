@@ -1,0 +1,6 @@
+{
+  "name": "Dosey",
+  "description": "Offline-first medicine reminder and dosage tracker for elderly users and families, with 5-minute advance alerts, refill and expiry tracking, doctor appointments, and history export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

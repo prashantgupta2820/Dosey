@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Google user profile and elderly accessibility preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google Sign-In or profile setup."
+        },
+        "email": {
+          "type": "string",
+          "description": "Google account email address."
+        },
+        "largeTextEnabled": {
+          "type": "boolean",
+          "description": "Whether Large Easy-Read Text mode is enabled."
+        },
+        "highContrastEnabled": {
+          "type": "boolean",
+          "description": "Whether High-Contrast mode is enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "largeTextEnabled", "highContrastEnabled", "createdAt", "updatedAt"]
+    },
+    "MedicineRecord": {
+      "title": "MedicineRecord",
+      "description": "Cloud-synced medication schedule entry scoped to the authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "memberName": {
+          "type": "string",
+          "description": "Family member name for this medication."
+        },
+        "name": {
+          "type": "string",
+          "description": "Medicine name."
+        },
+        "dosage": {
+          "type": "string",
+          "description": "Dosage description."
+        },
+        "scheduleTimesCsv": {
+          "type": "string",
+          "description": "Comma-separated 24h HH:mm reminder times."
+        },
+        "remainingQuantity": {
+          "type": "integer",
+          "description": "Remaining stock units."
+        },
+        "reminderMinutesBefore": {
+          "type": "integer",
+          "description": "Minutes before dose time for advance notification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "memberName", "name", "dosage", "scheduleTimesCsv", "remainingQuantity", "reminderMinutesBefore", "createdAt", "updatedAt"]
+    },
+    "AppointmentRecord": {
+      "title": "AppointmentRecord",
+      "description": "Cloud-synced doctor appointment scoped to the authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "doctorName": {
+          "type": "string",
+          "description": "Doctor's name."
+        },
+        "specialty": {
+          "type": "string",
+          "description": "Optional medical specialty."
+        },
+        "clinicLocation": {
+          "type": "string",
+          "description": "Optional clinic address."
+        },
+        "appointmentMillis": {
+          "type": "integer",
+          "description": "Epoch milliseconds of the appointment."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the appointment has been completed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "doctorName", "appointmentMillis", "completed", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and accessibility settings."
+    },
+    "/users/{userId}/medicines/{medicineId}": {
+      "schema": { "$ref": "#/entities/MedicineRecord" },
+      "description": "User-scoped medication schedules for backup and cross-device sync."
+    },
+    "/users/{userId}/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/AppointmentRecord" },
+      "description": "User-scoped doctor appointments."
+    }
+  }
+}
