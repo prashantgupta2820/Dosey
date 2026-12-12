@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -126,7 +127,16 @@ private val DoseyNavItems = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            ),
+            navigationBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            )
+        )
         DoseyNotificationHelper.ensureChannels(this)
         setContent {
             DoseyAuthGate()
@@ -145,13 +155,36 @@ fun DoseyAuthGate() {
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
     val user = currentUser
 
+    LaunchedEffect(userSettings.darkMode) {
+        val activity = context as? ComponentActivity ?: return@LaunchedEffect
+        if (userSettings.darkMode) {
+            activity.enableEdgeToEdge(
+                statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+                navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            )
+        } else {
+            activity.enableEdgeToEdge(
+                statusBarStyle = SystemBarStyle.light(
+                    android.graphics.Color.TRANSPARENT,
+                    android.graphics.Color.TRANSPARENT
+                ),
+                navigationBarStyle = SystemBarStyle.light(
+                    android.graphics.Color.TRANSPARENT,
+                    android.graphics.Color.TRANSPARENT
+                )
+            )
+        }
+    }
+
     DoseyTheme(
         largeTextMode = userSettings.largeTextMode,
-        highContrastMode = userSettings.highContrastMode
+        highContrastMode = userSettings.highContrastMode,
+        darkMode = userSettings.darkMode
     ) {
         if (user == null) {
             Scaffold(
-                contentWindowInsets = WindowInsets.safeDrawing
+                contentWindowInsets = WindowInsets.safeDrawing,
+                containerColor = MaterialTheme.colorScheme.background
             ) { innerPadding ->
                 Box(modifier = Modifier.padding(innerPadding)) {
                     LoginSetupScreen(
@@ -252,6 +285,7 @@ private fun AuthenticatedDoseyApp(
 
         Scaffold(
             contentWindowInsets = WindowInsets.safeDrawing,
+            containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             floatingActionButton = {
                 if (showMedicineFab) {
@@ -461,6 +495,7 @@ private fun AuthenticatedDoseyApp(
                                 onDeleteFamilyMember = viewModel::deleteFamilyMember,
                                 onToggleLargeText = viewModel::setLargeTextMode,
                                 onToggleHighContrast = viewModel::setHighContrastMode,
+                                onToggleDarkMode = viewModel::setDarkMode,
                                 onToggleNotifications = viewModel::setNotificationsEnabled,
                                 onRequestNotificationPermission = {
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -507,6 +542,7 @@ private fun AuthenticatedDoseyApp(
     if (showMemberSwitcher) {
         AlertDialog(
             onDismissRequest = { showMemberSwitcher = false },
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Switch Medication Schedule") },
             text = {
                 Column(

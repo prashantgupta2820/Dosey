@@ -474,6 +474,7 @@ fun QuickAddMedicineSheet(
         val timePickerState = rememberTimePickerState(initialHour = 9, initialMinute = 0, is24Hour = false)
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Pick Dose Time") },
             text = { TimePicker(state = timePickerState) },
             confirmButton = {

@@ -16,6 +16,7 @@ data class UserSettings(
     val activeMemberId: Long = -1L,
     val largeTextMode: Boolean = false,
     val highContrastMode: Boolean = false,
+    val darkMode: Boolean = false,
     val notificationsEnabled: Boolean = true,
     val defaultAdvanceMinutes: Int = 5
 )
@@ -27,6 +28,7 @@ class DoseyPreferences(private val context: Context) {
         val ACTIVE_MEMBER_ID = longPreferencesKey("active_member_id")
         val LARGE_TEXT_MODE = booleanPreferencesKey("large_text_mode")
         val HIGH_CONTRAST_MODE = booleanPreferencesKey("high_contrast_mode")
+        val DARK_MODE = booleanPreferencesKey("dark_mode")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val DEFAULT_ADVANCE_MINUTES = intPreferencesKey("default_advance_minutes")
     }
@@ -37,6 +39,7 @@ class DoseyPreferences(private val context: Context) {
             activeMemberId = prefs[Keys.ACTIVE_MEMBER_ID] ?: -1L,
             largeTextMode = prefs[Keys.LARGE_TEXT_MODE] ?: false,
             highContrastMode = prefs[Keys.HIGH_CONTRAST_MODE] ?: false,
+            darkMode = prefs[Keys.DARK_MODE] ?: false,
             notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
             defaultAdvanceMinutes = prefs[Keys.DEFAULT_ADVANCE_MINUTES] ?: 5
         )
@@ -66,6 +69,12 @@ class DoseyPreferences(private val context: Context) {
     suspend fun setHighContrastMode(enabled: Boolean) {
         context.doseyDataStore.edit { prefs ->
             prefs[Keys.HIGH_CONTRAST_MODE] = enabled
+        }
+    }
+
+    suspend fun setDarkMode(enabled: Boolean) {
+        context.doseyDataStore.edit { prefs ->
+            prefs[Keys.DARK_MODE] = enabled
         }
     }
 

@@ -117,6 +117,8 @@ class DoseyRepository(
 
     suspend fun setHighContrastMode(enabled: Boolean) = preferences.setHighContrastMode(enabled)
 
+    suspend fun setDarkMode(enabled: Boolean) = preferences.setDarkMode(enabled)
+
     suspend fun setNotificationsEnabled(enabled: Boolean) =
         preferences.setNotificationsEnabled(enabled)
 

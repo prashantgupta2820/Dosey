@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -74,6 +75,7 @@ fun FamilySettingsScreen(
     onDeleteFamilyMember: (FamilyMemberEntity) -> Unit,
     onToggleLargeText: (Boolean) -> Unit,
     onToggleHighContrast: (Boolean) -> Unit,
+    onToggleDarkMode: (Boolean) -> Unit,
     onToggleNotifications: (Boolean) -> Unit,
     onRequestNotificationPermission: () -> Unit,
     onTestNotification: () -> Unit,
@@ -280,13 +282,36 @@ fun FamilySettingsScreen(
                                 Icon(Icons.Filled.Contrast, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Column {
                                     Text("High-Contrast Mode", style = MaterialTheme.typography.bodyLarge)
-                                    Text("Darker borders and pure black text", style = MaterialTheme.typography.bodySmall)
+                                    Text("Sharper borders and maximum text contrast", style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                             Switch(
                                 checked = settings.highContrastMode,
                                 onCheckedChange = onToggleHighContrast,
                                 modifier = Modifier.testTag("settings_high_contrast_switch")
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Filled.DarkMode, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Column {
+                                    Text("Dark Mode", style = MaterialTheme.typography.bodyLarge)
+                                    Text("Soft dark background for night viewing", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                            Switch(
+                                checked = settings.darkMode,
+                                onCheckedChange = onToggleDarkMode,
+                                modifier = Modifier.testTag("settings_dark_mode_switch")
                             )
                         }
                     }
@@ -462,6 +487,7 @@ private fun AddFamilyMemberDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("Add Family Member") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

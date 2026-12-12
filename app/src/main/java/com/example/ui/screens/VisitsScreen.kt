@@ -417,6 +417,7 @@ private fun AddAppointmentSheet(
         )
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Visit Time") },
             text = { TimePicker(state = state) },
             confirmButton = {

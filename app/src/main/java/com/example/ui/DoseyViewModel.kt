@@ -347,6 +347,12 @@ class DoseyViewModel(
         }
     }
 
+    fun setDarkMode(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setDarkMode(enabled)
+        }
+    }
+
     fun setNotificationsEnabled(enabled: Boolean) {
         viewModelScope.launch {
             repository.setNotificationsEnabled(enabled)
