@@ -236,7 +236,7 @@ fun MedicinesScreen(
                                                     tint = MaterialTheme.colorScheme.onErrorContainer
                                                 )
                                                 Text(
-                                                    if ((daysToExpiry ?: 0) < 0) "Expired" else "Expiring Soon",
+                                                    if (daysToExpiry < 0) "Expired" else "Expiring Soon",
                                                     style = MaterialTheme.typography.labelMedium,
                                                     color = MaterialTheme.colorScheme.onErrorContainer
                                                 )

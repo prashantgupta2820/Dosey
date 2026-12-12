@@ -2,7 +2,6 @@ package com.example.data.remote
 
 import android.content.Context
 import androidx.annotation.Keep
-import com.example.R
 import com.example.data.local.DoctorAppointmentEntity
 import com.example.data.local.MedicineEntity
 import com.google.firebase.Firebase
@@ -72,7 +71,10 @@ class CloudSyncRepository(
 ) {
     constructor(context: Context) : this(
         FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
+            context.applicationContext.let { appCtx ->
+                val resId = appCtx.resources.getIdentifier("firestore_database_id", "string", appCtx.packageName)
+                if (resId != 0) appCtx.getString(resId) else "ai-studio-android-dosey-d13f5250-16f0-4c15-92e7-650f5bc03b39"
+            }
         )
     )
 

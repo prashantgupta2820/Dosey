@@ -225,7 +225,12 @@ private fun AuthenticatedDoseyApp(
                 val app = checkNotNull(this[APPLICATION_KEY]) {
                     "APPLICATION_KEY missing from CreationExtras"
                 }
-                val databaseId = app.getString(R.string.firestore_database_id)
+                val dbResId = app.resources.getIdentifier("firestore_database_id", "string", app.packageName)
+                val databaseId = if (dbResId != 0) {
+                    app.getString(dbResId)
+                } else {
+                    "ai-studio-android-dosey-d13f5250-16f0-4c15-92e7-650f5bc03b39"
+                }
                 val cloudDb = FirebaseFirestore.getInstance(databaseId)
                 val localDb = DoseyDatabase.getInstance(app)
                 val prefs = DoseyPreferences(app)

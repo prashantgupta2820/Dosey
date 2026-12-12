@@ -65,10 +65,25 @@ jobs:
           fi
           ls -lh debug.keystore
 
+      - name: Ensure google-services.json exists if provided via secrets
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ ! -f app/google-services.json ]; then
+            if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+              printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            elif [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+              printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > app/google-services.json
+            else
+              echo "Notice: app/google-services.json not found in checkout (building with fallback config)"
+            fi
+          fi
+
       - name: Build Dosey APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon
+          ./gradlew :app:assembleDebug --no-daemon --console=plain
           mkdir -p website
           cp app/build/outputs/apk/debug/app-debug.apk website/dosey-release.apk
 
