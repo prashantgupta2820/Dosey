@@ -16,5 +16,5 @@
     <string name="notification_channel_alerts_name">Refill &amp; Expiry Alerts</string>
     <string name="notification_channel_alerts_desc">Alerts when medicine stock is low or nearing its expiry date, plus doctor visit reminders.</string>
     <string name="sign_in_with_google">Sign in with Google</string>
-    <string name="dosey_website_url">https://gen-lang-client-0276677110.web.app</string>
+    <string name="dosey_website_url">https://prashantgupta2820.github.io/Dosey/</string>
 </resources>

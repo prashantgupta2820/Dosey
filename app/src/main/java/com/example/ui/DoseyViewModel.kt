@@ -14,6 +14,7 @@ import com.example.data.remote.CloudMedicineRecord
 import com.example.data.remote.CloudSyncRepository
 import com.example.data.repository.DoseyRepository
 import com.example.notifications.DoseAlarmScheduler
+import com.example.notifications.DoseAlarmSoundService
 import com.example.notifications.DoseyNotificationHelper
 import com.example.util.DateTimeUtils
 import com.example.util.HistoryExporter
@@ -358,8 +359,20 @@ class DoseyViewModel(
             repository.setNotificationsEnabled(enabled)
             if (enabled) {
                 DoseAlarmScheduler.rescheduleAll(appContext)
+            } else {
+                DoseAlarmSoundService.stop(appContext)
             }
         }
+    }
+
+    fun setAlarmSoundDurationSeconds(seconds: Int) {
+        viewModelScope.launch {
+            repository.setAlarmSoundDurationSeconds(seconds)
+        }
+    }
+
+    fun stopActiveAlarm(context: Context) {
+        DoseAlarmSoundService.stop(context)
     }
 
     fun saveMedicine(medicine: MedicineEntity) {
@@ -454,17 +467,22 @@ class DoseyViewModel(
 
     fun sendTestNotification(context: Context) {
         val nextDose = uiState.value.nextUpcomingDose
+        val durationSeconds = uiState.value.settings.alarmSoundDurationSeconds
         val title = if (nextDose != null) {
             "In 5 min: ${nextDose.medicine.name}"
         } else {
-            "In 5 min: Dosey Reminder Test"
+            "Dosey Alarm Reminder Test"
         }
         val body = if (nextDose != null) {
             "${nextDose.medicine.dosage} at ${DateTimeUtils.formatTime12h(nextDose.timeMinutes)}. Notifications are working!"
         } else {
-            "You'll get a gentle 5-minute heads-up and an on-time alert for every scheduled dose."
+            if (durationSeconds > 0) {
+                "Ringing for ${durationSeconds}s so you never miss a dose."
+            } else {
+                "You'll get a gentle 5-minute heads-up and an on-time alert for every scheduled dose."
+            }
         }
-        DoseyNotificationHelper.showDoseReminderNotification(
+        DoseyNotificationHelper.triggerDoseAlarmNotification(
             context = context,
             notificationId = 9999,
             medicineId = nextDose?.medicine?.id ?: 0L,
@@ -472,7 +490,8 @@ class DoseyViewModel(
             timeMinutes = nextDose?.timeMinutes ?: 480,
             title = title,
             body = body,
-            includeQuickActions = nextDose != null
+            includeQuickActions = nextDose != null,
+            alarmDurationSeconds = durationSeconds
         )
     }
 
@@ -492,6 +511,28 @@ class DoseyViewModel(
             member = state.activeMember,
             logs = state.doseLogs
         )
+    }
+
+    fun writeExportPdf(outputStream: java.io.OutputStream) {
+        val state = uiState.value
+        HistoryExporter.writePdfReport(
+            outputStream = outputStream,
+            member = state.activeMember,
+            medicines = state.medicines,
+            logs = state.doseLogs,
+            appointments = state.appointments
+        )
+    }
+
+    fun createShareablePdfFile(context: Context): java.io.File {
+        val reportsDir = java.io.File(context.cacheDir, "reports").apply { mkdirs() }
+        val rawName = uiState.value.activeMember?.name ?: uiState.value.userDisplayName
+        val safeName = rawName.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').ifEmpty { "patient" }
+        val file = java.io.File(reportsDir, "dosey_report_${safeName}.pdf")
+        file.outputStream().use { stream ->
+            writeExportPdf(stream)
+        }
+        return file
     }
 
     private data class MemberBundle(

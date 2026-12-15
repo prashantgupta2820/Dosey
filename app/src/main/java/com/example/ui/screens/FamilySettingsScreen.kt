@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import android.app.AlarmManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -23,8 +25,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -33,8 +37,10 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -77,8 +83,11 @@ fun FamilySettingsScreen(
     onToggleHighContrast: (Boolean) -> Unit,
     onToggleDarkMode: (Boolean) -> Unit,
     onToggleNotifications: (Boolean) -> Unit,
+    onSelectAlarmDuration: (Int) -> Unit,
+    onStopAlarm: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
     onTestNotification: () -> Unit,
+    onShowMessage: (String) -> Unit,
     onLogout: () -> Unit
 ) {
     val context = LocalContext.current
@@ -348,6 +357,38 @@ fun FamilySettingsScreen(
                             )
                         }
 
+                        if (settings.notificationsEnabled) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(Icons.Filled.Alarm, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Column {
+                                        Text("Alarm Ring Duration", style = MaterialTheme.typography.bodyLarge)
+                                        Text("Rings & vibrates for 5–10 seconds on dose alerts", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    listOf(0 to "Off", 5 to "5s", 8 to "8s", 10 to "10s").forEach { (seconds, label) ->
+                                        val selected = settings.alarmSoundDurationSeconds == seconds
+                                        FilterChip(
+                                            selected = selected,
+                                            onClick = { onSelectAlarmDuration(seconds) },
+                                            label = { Text(label) },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(48.dp)
+                                                .testTag("alarm_duration_${seconds}s_chip")
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
                         if (!hasNotificationPermission) {
                             Button(
                                 onClick = onRequestNotificationPermission,
@@ -374,14 +415,36 @@ fun FamilySettingsScreen(
                             }
                         }
 
-                        OutlinedButton(
-                            onClick = onTestNotification,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("test_notification_button")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("Preview 5-Minute Notification")
+                            OutlinedButton(
+                                onClick = onTestNotification,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("test_notification_button")
+                            ) {
+                                val label = if (settings.alarmSoundDurationSeconds > 0) {
+                                    "Test ${settings.alarmSoundDurationSeconds}s Alarm"
+                                } else {
+                                    "Preview Notification"
+                                }
+                                Text(label, maxLines = 1)
+                            }
+                            if (settings.alarmSoundDurationSeconds > 0) {
+                                OutlinedButton(
+                                    onClick = onStopAlarm,
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .testTag("stop_alarm_button")
+                                ) {
+                                    Icon(Icons.Filled.Stop, contentDescription = "Stop Alarm")
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Stop", maxLines = 1)
+                                }
+                            }
                         }
                     }
                 }
@@ -396,9 +459,14 @@ fun FamilySettingsScreen(
                     ) {
                         Text("Share Dosey App Link", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            text = "Invite family members to download the Dosey APK from the official Dosey website.",
+                            text = "Invite family members to download the Dosey APK from the official Dosey website:",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = websiteUrl,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -414,7 +482,13 @@ fun FamilySettingsScreen(
                                             "Get Dosey — our easy medicine reminder app for seniors and families: $websiteUrl"
                                         )
                                     }
-                                    context.startActivity(Intent.createChooser(share, "Share Dosey Website Link"))
+                                    runCatching {
+                                        context.startActivity(Intent.createChooser(share, "Share Dosey Website Link"))
+                                    }.onFailure {
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                        cm.setPrimaryClip(ClipData.newPlainText("Dosey Link", websiteUrl))
+                                        onShowMessage("No share app found. Link copied!")
+                                    }
                                 },
                                 modifier = Modifier
                                     .weight(1f)
@@ -428,7 +502,15 @@ fun FamilySettingsScreen(
                             OutlinedButton(
                                 onClick = {
                                     runCatching {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(websiteUrl)))
+                                        val viewIntent = Intent(Intent.ACTION_VIEW, Uri.parse(websiteUrl)).apply {
+                                            addCategory(Intent.CATEGORY_BROWSABLE)
+                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        }
+                                        context.startActivity(viewIntent)
+                                    }.onFailure {
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                        cm.setPrimaryClip(ClipData.newPlainText("Dosey Link", websiteUrl))
+                                        onShowMessage("No browser found. Website link copied!")
                                     }
                                 },
                                 modifier = Modifier
@@ -440,6 +522,21 @@ fun FamilySettingsScreen(
                                 Spacer(Modifier.width(6.dp))
                                 Text("Open Site", maxLines = 1)
                             }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                cm.setPrimaryClip(ClipData.newPlainText("Dosey Link", websiteUrl))
+                                onShowMessage("Dosey website link copied!")
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("copy_website_button")
+                        ) {
+                            Icon(Icons.Filled.ContentCopy, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Copy Website Link", maxLines = 1)
                         }
                     }
                 }

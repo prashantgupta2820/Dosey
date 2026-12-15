@@ -18,7 +18,8 @@ data class UserSettings(
     val highContrastMode: Boolean = false,
     val darkMode: Boolean = false,
     val notificationsEnabled: Boolean = true,
-    val defaultAdvanceMinutes: Int = 5
+    val defaultAdvanceMinutes: Int = 5,
+    val alarmSoundDurationSeconds: Int = 8
 )
 
 class DoseyPreferences(private val context: Context) {
@@ -31,6 +32,7 @@ class DoseyPreferences(private val context: Context) {
         val DARK_MODE = booleanPreferencesKey("dark_mode")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val DEFAULT_ADVANCE_MINUTES = intPreferencesKey("default_advance_minutes")
+        val ALARM_SOUND_DURATION_SECONDS = intPreferencesKey("alarm_sound_duration_seconds")
     }
 
     val settingsFlow: Flow<UserSettings> = context.doseyDataStore.data.map { prefs ->
@@ -41,7 +43,8 @@ class DoseyPreferences(private val context: Context) {
             highContrastMode = prefs[Keys.HIGH_CONTRAST_MODE] ?: false,
             darkMode = prefs[Keys.DARK_MODE] ?: false,
             notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
-            defaultAdvanceMinutes = prefs[Keys.DEFAULT_ADVANCE_MINUTES] ?: 5
+            defaultAdvanceMinutes = prefs[Keys.DEFAULT_ADVANCE_MINUTES] ?: 5,
+            alarmSoundDurationSeconds = prefs[Keys.ALARM_SOUND_DURATION_SECONDS] ?: 8
         )
     }
 
@@ -87,6 +90,13 @@ class DoseyPreferences(private val context: Context) {
     suspend fun setDefaultAdvanceMinutes(minutes: Int) {
         context.doseyDataStore.edit { prefs ->
             prefs[Keys.DEFAULT_ADVANCE_MINUTES] = minutes.coerceIn(1, 60)
+        }
+    }
+
+    suspend fun setAlarmSoundDurationSeconds(seconds: Int) {
+        val normalized = if (seconds <= 0) 0 else seconds.coerceIn(5, 10)
+        context.doseyDataStore.edit { prefs ->
+            prefs[Keys.ALARM_SOUND_DURATION_SECONDS] = normalized
         }
     }
 }

@@ -13,6 +13,17 @@ import kotlinx.coroutines.launch
 
 class DoseActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_STOP_ALARM) {
+            val keepNotification = intent.getBooleanExtra(
+                DoseAlarmSoundService.EXTRA_KEEP_NOTIFICATION,
+                false
+            )
+            DoseAlarmSoundService.stop(context, keepNotification = keepNotification)
+            return
+        }
+
+        DoseAlarmSoundService.stop(context, keepNotification = false)
+
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -47,5 +58,6 @@ class DoseActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_MARK_TAKEN = "com.example.dosey.ACTION_MARK_TAKEN"
         const val ACTION_MARK_SKIPPED = "com.example.dosey.ACTION_MARK_SKIPPED"
+        const val ACTION_STOP_ALARM = "com.example.dosey.ACTION_STOP_ALARM"
     }
 }

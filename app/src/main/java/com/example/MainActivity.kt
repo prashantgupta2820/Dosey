@@ -82,6 +82,7 @@ import com.example.data.local.MedicineEntity
 import com.example.data.local.UserSettings
 import com.example.data.remote.CloudSyncRepository
 import com.example.data.repository.DoseyRepository
+import com.example.notifications.DoseAlarmSoundService
 import com.example.notifications.DoseyNotificationHelper
 import com.example.ui.DoseyViewModel
 import com.example.ui.components.DoseyCard
@@ -141,6 +142,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             DoseyAuthGate()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        DoseAlarmSoundService.stop(this, keepNotification = true)
     }
 }
 
@@ -475,7 +481,8 @@ private fun AuthenticatedDoseyApp(
                                 memberName = uiState.activeMember?.name ?: uiState.userDisplayName,
                                 logs = uiState.doseLogs,
                                 onBuildSummaryText = viewModel::buildExportSummaryText,
-                                onBuildCsvText = viewModel::buildExportCsvText,
+                                onWritePdf = viewModel::writeExportPdf,
+                                onCreateSharePdf = { viewModel.createShareablePdfFile(context) },
                                 onShowMessage = { msg ->
                                     coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
                                 }
@@ -502,6 +509,13 @@ private fun AuthenticatedDoseyApp(
                                 onToggleHighContrast = viewModel::setHighContrastMode,
                                 onToggleDarkMode = viewModel::setDarkMode,
                                 onToggleNotifications = viewModel::setNotificationsEnabled,
+                                onSelectAlarmDuration = viewModel::setAlarmSoundDurationSeconds,
+                                onStopAlarm = {
+                                    viewModel.stopActiveAlarm(context)
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar("Alarm silenced")
+                                    }
+                                },
                                 onRequestNotificationPermission = {
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -510,8 +524,16 @@ private fun AuthenticatedDoseyApp(
                                 onTestNotification = {
                                     viewModel.sendTestNotification(context)
                                     coroutineScope.launch {
-                                        snackbarHostState.showSnackbar("Preview notification sent!")
+                                        val msg = if (uiState.settings.alarmSoundDurationSeconds > 0) {
+                                            "Ringing ${uiState.settings.alarmSoundDurationSeconds}s alarm notification!"
+                                        } else {
+                                            "Preview notification sent!"
+                                        }
+                                        snackbarHostState.showSnackbar(msg)
                                     }
+                                },
+                                onShowMessage = { msg ->
+                                    coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
                                 },
                                 onLogout = {
                                     signOutGoogle(

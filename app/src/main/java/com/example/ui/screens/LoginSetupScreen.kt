@@ -262,8 +262,15 @@ fun LoginSetupScreen(
 
                     OutlinedButton(
                         onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(websiteUrl))
-                            runCatching { context.startActivity(intent) }
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(websiteUrl)).apply {
+                                addCategory(Intent.CATEGORY_BROWSABLE)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            runCatching { context.startActivity(intent) }.onFailure {
+                                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                cm.setPrimaryClip(android.content.ClipData.newPlainText("Dosey Link", websiteUrl))
+                                errorMessage = "Website link copied: $websiteUrl"
+                            }
                         },
                         modifier = Modifier
                             .fillMaxWidth()

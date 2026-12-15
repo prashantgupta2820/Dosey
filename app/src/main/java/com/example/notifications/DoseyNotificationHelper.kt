@@ -56,7 +56,7 @@ object DoseyNotificationHelper {
         }
     }
 
-    fun showDoseReminderNotification(
+    fun triggerDoseAlarmNotification(
         context: Context,
         notificationId: Int,
         medicineId: Long,
@@ -64,9 +64,52 @@ object DoseyNotificationHelper {
         timeMinutes: Int,
         title: String,
         body: String,
-        includeQuickActions: Boolean
+        includeQuickActions: Boolean,
+        alarmDurationSeconds: Int
     ) {
-        if (!hasNotificationPermission(context)) return
+        if (alarmDurationSeconds > 0) {
+            val started = runCatching {
+                DoseAlarmSoundService.start(
+                    context = context,
+                    notificationId = notificationId,
+                    medicineId = medicineId,
+                    epochDay = epochDay,
+                    timeMinutes = timeMinutes,
+                    title = title,
+                    body = body,
+                    includeQuickActions = includeQuickActions,
+                    durationSeconds = alarmDurationSeconds.coerceIn(5, 10)
+                )
+            }.isSuccess
+            if (started) return
+        }
+
+        showDoseReminderNotification(
+            context = context,
+            notificationId = notificationId,
+            medicineId = medicineId,
+            epochDay = epochDay,
+            timeMinutes = timeMinutes,
+            title = title,
+            body = body,
+            includeQuickActions = includeQuickActions,
+            includeStopAlarm = false,
+            silent = false
+        )
+    }
+
+    fun buildDoseReminderNotification(
+        context: Context,
+        notificationId: Int,
+        medicineId: Long,
+        epochDay: Long,
+        timeMinutes: Int,
+        title: String,
+        body: String,
+        includeQuickActions: Boolean,
+        includeStopAlarm: Boolean = false,
+        silent: Boolean = false
+    ): android.app.Notification {
         ensureChannels(context)
 
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
@@ -79,15 +122,43 @@ object DoseyNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val dismissIntent = Intent(context, DoseActionReceiver::class.java).apply {
+            action = DoseActionReceiver.ACTION_STOP_ALARM
+            putExtra(DoseAlarmScheduler.EXTRA_NOTIFICATION_ID, notificationId)
+        }
+        val deletePendingIntent = PendingIntent.getBroadcast(
+            context,
+            notificationId * 10 + 4,
+            dismissIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val builder = NotificationCompat.Builder(context, CHANNEL_DOSES)
             .setSmallIcon(R.drawable.ic_dosey_badge)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setCategory(if (includeStopAlarm) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
+            .setSilent(silent)
             .setContentIntent(contentPendingIntent)
+            .setDeleteIntent(deletePendingIntent)
+
+        if (includeStopAlarm) {
+            val stopIntent = Intent(context, DoseActionReceiver::class.java).apply {
+                action = DoseActionReceiver.ACTION_STOP_ALARM
+                putExtra(DoseAlarmScheduler.EXTRA_NOTIFICATION_ID, notificationId)
+                putExtra(DoseAlarmSoundService.EXTRA_KEEP_NOTIFICATION, true)
+            }
+            val stopPending = PendingIntent.getBroadcast(
+                context,
+                notificationId * 10 + 3,
+                stopIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(0, "Stop Alarm", stopPending)
+        }
 
         if (includeQuickActions) {
             val takenIntent = Intent(context, DoseActionReceiver::class.java).apply {
@@ -122,8 +193,37 @@ object DoseyNotificationHelper {
             builder.addAction(0, "Skip", skipPending)
         }
 
+        return builder.build()
+    }
+
+    fun showDoseReminderNotification(
+        context: Context,
+        notificationId: Int,
+        medicineId: Long,
+        epochDay: Long,
+        timeMinutes: Int,
+        title: String,
+        body: String,
+        includeQuickActions: Boolean,
+        includeStopAlarm: Boolean = false,
+        silent: Boolean = false
+    ) {
+        if (!hasNotificationPermission(context)) return
+        val notification = buildDoseReminderNotification(
+            context = context,
+            notificationId = notificationId,
+            medicineId = medicineId,
+            epochDay = epochDay,
+            timeMinutes = timeMinutes,
+            title = title,
+            body = body,
+            includeQuickActions = includeQuickActions,
+            includeStopAlarm = includeStopAlarm,
+            silent = silent
+        )
+
         try {
-            NotificationManagerCompat.from(context).notify(notificationId, builder.build())
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
         } catch (_: SecurityException) {
             // Permission revoked mid-flight
         }

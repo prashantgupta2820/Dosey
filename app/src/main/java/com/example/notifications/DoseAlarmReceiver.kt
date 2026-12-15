@@ -34,12 +34,17 @@ class DoseAlarmReceiver : BroadcastReceiver() {
                     if (appt.isCompleted) return@launch
                     val member = dao.getMemberById(appt.memberId)
                     val memberPrefix = if (member != null && !member.isPrimary) "${member.name}: " else ""
-                    DoseyNotificationHelper.showAlertNotification(
+                    DoseyNotificationHelper.triggerDoseAlarmNotification(
                         context = context,
                         notificationId = notificationId,
+                        medicineId = 0L,
+                        epochDay = DateTimeUtils.todayEpochDay(),
+                        timeMinutes = 0,
                         title = "${memberPrefix}Doctor Visit Reminder",
                         body = "Dr. ${appt.doctorName} at ${DateTimeUtils.formatTimeFromMillis(appt.appointmentDateTimeMillis)}" +
-                            if (appt.clinicLocation.isNotBlank()) " • ${appt.clinicLocation}" else ""
+                            if (appt.clinicLocation.isNotBlank()) " • ${appt.clinicLocation}" else "",
+                        includeQuickActions = false,
+                        alarmDurationSeconds = prefs.alarmSoundDurationSeconds
                     )
                     return@launch
                 }
@@ -64,7 +69,7 @@ class DoseAlarmReceiver : BroadcastReceiver() {
 
                 when (kind) {
                     DoseAlarmScheduler.KIND_ADVANCE_5_MIN -> {
-                        DoseyNotificationHelper.showDoseReminderNotification(
+                        DoseyNotificationHelper.triggerDoseAlarmNotification(
                             context = context,
                             notificationId = notificationId,
                             medicineId = medicine.id,
@@ -72,12 +77,13 @@ class DoseAlarmReceiver : BroadcastReceiver() {
                             timeMinutes = timeMinutes,
                             title = "In ${medicine.reminderMinutesBefore} min: ${medicine.name}$memberTag",
                             body = "${medicine.dosage} scheduled at $timeText. ${medicine.instructions}".trim(),
-                            includeQuickActions = false
+                            includeQuickActions = false,
+                            alarmDurationSeconds = prefs.alarmSoundDurationSeconds
                         )
                     }
 
                     DoseAlarmScheduler.KIND_EXACT_TIME -> {
-                        DoseyNotificationHelper.showDoseReminderNotification(
+                        DoseyNotificationHelper.triggerDoseAlarmNotification(
                             context = context,
                             notificationId = notificationId,
                             medicineId = medicine.id,
@@ -85,7 +91,8 @@ class DoseAlarmReceiver : BroadcastReceiver() {
                             timeMinutes = timeMinutes,
                             title = "Time to take ${medicine.name}$memberTag",
                             body = "${medicine.dosage} • Due now ($timeText). Tap Taken when done.",
-                            includeQuickActions = true
+                            includeQuickActions = true,
+                            alarmDurationSeconds = prefs.alarmSoundDurationSeconds
                         )
 
                         // Check refill and expiry alerts softly on exact dose time
@@ -125,7 +132,7 @@ class DoseAlarmReceiver : BroadcastReceiver() {
                                 note = "Auto-marked missed after ${medicine.missedFollowUpMinutes} min"
                             )
                         }
-                        DoseyNotificationHelper.showDoseReminderNotification(
+                        DoseyNotificationHelper.triggerDoseAlarmNotification(
                             context = context,
                             notificationId = notificationId,
                             medicineId = medicine.id,
@@ -133,7 +140,8 @@ class DoseAlarmReceiver : BroadcastReceiver() {
                             timeMinutes = timeMinutes,
                             title = "Missed Dose: ${medicine.name}$memberTag",
                             body = "Your $timeText dose (${medicine.dosage}) wasn't logged yet. Tap Taken if you took it.",
-                            includeQuickActions = true
+                            includeQuickActions = true,
+                            alarmDurationSeconds = prefs.alarmSoundDurationSeconds
                         )
                     }
                 }

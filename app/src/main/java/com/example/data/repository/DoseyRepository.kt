@@ -122,6 +122,9 @@ class DoseyRepository(
     suspend fun setNotificationsEnabled(enabled: Boolean) =
         preferences.setNotificationsEnabled(enabled)
 
+    suspend fun setAlarmSoundDurationSeconds(seconds: Int) =
+        preferences.setAlarmSoundDurationSeconds(seconds)
+
     suspend fun setDefaultAdvanceMinutes(minutes: Int) =
         preferences.setDefaultAdvanceMinutes(minutes)
 
